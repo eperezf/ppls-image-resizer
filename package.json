@@ -1,17 +1,22 @@
 {
   "name": "ppls-image-resizer",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Pisapapeles Image Resizer",
   "main": "index.mjs",
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node test.mjs"
+    "test": "node --test gps.test.mjs",
+    "start": "node --env-file=.env test.mjs",
+    "bundle": "rm -rf dist function.zip && mkdir dist && cp index.mjs gps.mjs package.json dist/ && cd dist && npm install --omit=dev --no-package-lock --os=linux --cpu=${LAMBDA_ARCH:-x64} --libc=glibc && zip -qr ../function.zip . && cd .. && rm -rf dist"
   },
   "author": "Eduardo Perez",
   "license": "ISC",
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.620.1",
-    "dotenv": "^16.4.5",
-    "sharp": "^0.33.4"
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1181.0"
   }
 }
