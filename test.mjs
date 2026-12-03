@@ -1,11 +1,5 @@
-'use strict';
-
+// Runs event.json against the real bucket (npm start).
 import { handler } from './index.mjs';
+import event from './event.json' with { type: 'json' };
 
-import eventJson from './event.json' with { type: "json" };
-
-
-const event = eventJson
-const context = {}
-const result = await handler(event, context)
-console.log(result)
+console.log(await handler({ ...event, headers: { 'x-resizer-secret': process.env.TRIGGER_SECRET } }));

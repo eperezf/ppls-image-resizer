@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
 import { stripGps } from './gps.mjs';
@@ -14,6 +15,7 @@ const Bucket = process.env.BUCKET_NAME;
 
 // Keep in sync with neopaper_image_sizes() in the theme (inc/images.php).
 const resolutions = [
+	{ width: 100, height: 100 }, // Square thumbnail
 	{ width: 370, height: 247 }, // 33% Landscape
 	{ width: 585, height: 293 }, // 50% Landscape Half Height
 	{ width: 770, height: 513 }, // 66% Landscape
@@ -32,12 +34,21 @@ const resolutions = [
 	{ width: 1400, height: null }, // 66%
 ];
 
-// SVG is out: sharp can't write it back as SVG.
-const allowedExtensions = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
+// The theme makes no sizes for GIF, and sharp can't write SVG back.
+const allowedExtensions = ['.png', '.jpg', '.jpeg', '.webp'];
 
 const reply = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
 
+// Equal-length digests, as timingSafeEqual requires.
+const digest = (value) => createHash('sha256').update(value).digest();
+
 export const handler = async (event) => {
+	// The function URL is public. Enforced once TRIGGER_SECRET is set, so WordPress can start sending it first.
+	const secret = process.env.TRIGGER_SECRET;
+	if (secret && !timingSafeEqual(digest(event.headers?.['x-resizer-secret'] ?? ''), digest(secret))) {
+		return reply(403, { error: 'Forbidden' });
+	}
+
 	let Key;
 	try {
 		// Function URLs base64-encode some bodies; filenames may hold non-ASCII characters, so decode as UTF-8.
@@ -89,18 +100,20 @@ export const handler = async (event) => {
 		}
 	}
 
-	// One decoded input shared by every size; animated GIFs keep their frames.
-	const image = sharp(input, { animated: extension === '.gif' });
-	const { width, format } = await image.metadata();
+	// One decoded input shared by every size.
+	const image = sharp(input);
+	// autoOrient holds the dimensions as the photo is displayed, after the EXIF rotation.
+	const { autoOrient, format } = await image.metadata();
 
 	const results = await Promise.allSettled(
 		resolutions
-			// Never upscale.
-			.filter((resolution) => resolution.width < width)
+			// Never wider than the original; the theme expects a size of equal width too.
+			.filter((resolution) => resolution.width <= autoOrient.width)
 			.map(async (resolution) => {
 				// Output keeps the input format; sharp strips all metadata (EXIF, GPS included) from it.
 				const { data, info } = await image
 					.clone()
+					.autoOrient()
 					.resize(resolution.width, resolution.height)
 					.jpeg({ force: false, quality: 80, mozjpeg: true })
 					.png({ force: false })
