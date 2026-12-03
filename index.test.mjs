@@ -30,7 +30,7 @@ test('writes every size up to and including the original width', async () => {
 	assert.equal(status, 200);
 	assert.deepEqual(
 		written,
-		named('100x100', '370x247', '585x293', '770x513', '293x293', '390x390', '585x585', '370x490', '585x775', '770x1020', '293x195'),
+		named('100x100', '370x247', '585x293', '770x513', '293x293', '293x195'),
 	);
 });
 

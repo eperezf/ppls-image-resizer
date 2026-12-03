@@ -23,12 +23,6 @@ const resolutions = [
 	{ width: 1170, height: 585 }, // Screen Landscape Small
 	{ width: 1500, height: 750 }, // Screen Landscape
 	{ width: 293, height: 293 }, // 25% Square
-	{ width: 390, height: 390 }, // 33% Square
-	{ width: 585, height: 585 }, // 50% Square
-	{ width: 900, height: 900 }, // 66% Square
-	{ width: 370, height: 490 }, // 33% Portrait
-	{ width: 585, height: 775 }, // 50% Portrait
-	{ width: 770, height: 1020 }, // 66% Portrait
 	{ width: 293, height: null }, // 25%
 	{ width: 770, height: null }, // 50%
 	{ width: 1400, height: null }, // 66%
