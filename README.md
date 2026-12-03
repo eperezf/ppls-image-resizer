@@ -2,20 +2,21 @@
 
 Makes the image sizes for Pisapapeles.net. WordPress (the S3 Uploads stream wrapper) calls the function URL with the uploaded object's `Key`; the function reads the image from Cloudflare R2, writes each size next to it as `name-WIDTHxHEIGHT.ext`, and removes location data from the original. It uses [sharp](https://sharp.pixelplumbing.com).
 
-- Sizes keep the original's format, never upscale, and carry no metadata (sharp strips EXIF, GPS included).
-- JPEG originals get their GPS EXIF block blanked in place and any XMP packet with GPS tags removed (`gps.mjs`). The image data is not re-encoded and other EXIF fields stay.
+- JPEG, PNG and WebP are resized. Sizes keep the original's format, are never wider than the original (cropped sizes of very short images are enlarged in height, because the theme expects them), follow the EXIF rotation, and carry no metadata (sharp strips EXIF, GPS included).
+- Originals get their GPS EXIF block blanked in place and any XMP packet with GPS tags removed or blanked (`gps.mjs`). The image data is not re-encoded and other EXIF fields stay.
 - The size list must match `neopaper_image_sizes()` in the theme (`inc/images.php`).
 
 ## Requirements
 
 - AWS Lambda, runtime `nodejs26.x`, handler `index.handler`, with a function URL
 - R2 bucket and access credentials, set as the environment variables `ACCOUNT_ID`, `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY` and `BUCKET_NAME`
+- Optional but recommended: `TRIGGER_SECRET`. When set, calls must send it in the `x-resizer-secret` header, or they get 403. Make WordPress send the header before setting it.
 
 ## Development
 
 ```sh
 npm install
-npm test          # unit tests for the GPS removal
+npm test          # unit tests, with a fake bucket
 npm start         # runs event.json against the real bucket, using .env
 ```
 

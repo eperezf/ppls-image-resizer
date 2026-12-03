@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "test": "node --test gps.test.mjs",
+    "test": "node --test gps.test.mjs index.test.mjs",
     "start": "node --env-file=.env test.mjs",
     "bundle": "rm -rf dist function.zip && mkdir dist && cp index.mjs gps.mjs package.json dist/ && cd dist && npm install --omit=dev --no-package-lock --os=linux --cpu=${LAMBDA_ARCH:-x64} --libc=glibc && zip -qr ../function.zip . && cd .. && rm -rf dist"
   },
