@@ -21,6 +21,10 @@ npm start         # runs event.json against the real bucket, using .env
 
 ## Deploy
 
+Pushing to `master` deploys through GitHub Actions (`.github/workflows/deploy.yml`), which can also be run by hand from the Actions tab. It assumes an IAM role with OIDC and replaces only the code: the runtime (`nodejs26.x`), architecture (x86_64) and environment variables are set on the function, and the workflow stops if the runtime or architecture don't match.
+
+To deploy by hand:
+
 1. `npm run bundle` builds `function.zip` with sharp's Linux x64 binaries. For an arm64 function, run `LAMBDA_ARCH=arm64 npm run bundle`.
 2. Upload `function.zip` to the Lambda function.
 3. Make sure the runtime is `nodejs26.x` and the architecture matches the bundle.
