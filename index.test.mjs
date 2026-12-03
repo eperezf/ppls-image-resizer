@@ -21,7 +21,8 @@ async function run(input, key, headers) {
 }
 
 const image = (width, height) => sharp({ create: { width, height, channels: 3, background: '#808080' } });
-const named = (...sizes) => sizes.map((size) => `u/a-${size}.jpg`).sort();
+// Each size in the original format and as WebP, plus the full image as WebP.
+const named = (...sizes) => [...sizes.flatMap((size) => [`u/a-${size}.jpg`, `u/a-${size}.jpg.webp`]), 'u/a.JPG.webp'].sort();
 
 test('writes every size up to and including the original width', async () => {
 	const { status, written } = await run(await image(770, 513).jpeg().toBuffer(), 'u/a.JPG');
@@ -36,9 +37,15 @@ test('writes every size up to and including the original width', async () => {
 test('sizes follow the EXIF rotation', async () => {
 	// Stored 400x300, displayed 300x400.
 	const input = await image(400, 300).jpeg().withMetadata({ orientation: 6 }).toBuffer();
-	const { written } = await run(input, 'u/a.jpg');
+	const { written } = await run(input, 'u/a.JPG');
 
 	assert.deepEqual(written, named('100x100', '293x293', '293x391'));
+});
+
+test('WebP originals get no second copy', async () => {
+	const { written } = await run(await image(100, 100).webp().toBuffer(), 'u/a.webp');
+
+	assert.deepEqual(written, ['u/a-100x100.webp']);
 });
 
 test('GIF is not resized', async () => {

@@ -37,6 +37,9 @@ const resolutions = [
 // The theme makes no sizes for GIF, and sharp can't write SVG back.
 const allowedExtensions = ['.png', '.jpg', '.jpeg', '.webp'];
 
+// The largest width or height the WebP format can hold.
+const WEBP_MAX_SIDE = 16383;
+
 const reply = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
 
 // Equal-length digests, as timingSafeEqual requires.
@@ -105,28 +108,37 @@ export const handler = async (event) => {
 	// autoOrient holds the dimensions as the photo is displayed, after the EXIF rotation.
 	const { autoOrient, format } = await image.metadata();
 
+	// Never wider than the original; the theme expects a size of equal width too.
+	const sizes = resolutions.filter((resolution) => resolution.width <= autoOrient.width);
+	// JPEG and PNG also get a WebP copy of each size, and one of the full image.
+	const jobs = sizes.map((resolution) => ({ ...resolution, webp: false }));
+	if (format !== 'webp') {
+		jobs.push(...sizes.map((resolution) => ({ ...resolution, webp: true })));
+		if (Math.max(autoOrient.width, autoOrient.height) <= WEBP_MAX_SIDE) {
+			jobs.push({ width: null, height: null, webp: true });
+		}
+	}
+
 	const results = await Promise.allSettled(
-		resolutions
-			// Never wider than the original; the theme expects a size of equal width too.
-			.filter((resolution) => resolution.width <= autoOrient.width)
-			.map(async (resolution) => {
-				// Output keeps the input format; sharp strips all metadata (EXIF, GPS included) from it.
-				const { data, info } = await image
-					.clone()
-					.autoOrient()
-					.resize(resolution.width, resolution.height)
-					.jpeg({ force: false, quality: 80, mozjpeg: true })
-					.png({ force: false })
-					.toBuffer({ resolveWithObject: true });
-				await S3.send(
-					new PutObjectCommand({
-						Bucket,
-						Key: `${base}-${info.width}x${info.height}${extension}`,
-						Body: data,
-						ContentType: `image/${format}`,
-					}),
-				);
-			}),
+		jobs.map(async ({ width, height, webp }) => {
+			// sharp strips all metadata (EXIF, GPS included) from its output.
+			const resized = image.clone().autoOrient().resize(width, height);
+			const output = webp
+				? resized.webp({ quality: 80 })
+				: // Keeps the input format.
+					resized.jpeg({ force: false, quality: 80, mozjpeg: true }).png({ force: false });
+			const { data, info } = await output.toBuffer({ resolveWithObject: true });
+			// The WebP name keeps the original extension, so a.jpg and a.png don't overwrite each other.
+			const name = width ? `${base}-${info.width}x${info.height}${extension}` : Key;
+			await S3.send(
+				new PutObjectCommand({
+					Bucket,
+					Key: webp ? `${name}.webp` : name,
+					Body: data,
+					ContentType: `image/${info.format}`,
+				}),
+			);
+		}),
 	);
 
 	console.timeEnd(`Process ${Key}`);

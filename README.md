@@ -2,6 +2,7 @@
 
 Makes the image sizes for Pisapapeles.net. WordPress (the S3 Uploads stream wrapper) calls the function URL with the uploaded object's `Key`; the function reads the image from Cloudflare R2, writes each size next to it as `name-WIDTHxHEIGHT.ext`, and removes location data from the original. It uses [sharp](https://sharp.pixelplumbing.com).
 
+- JPEG and PNG sizes also get a WebP copy, named after the size file plus `.webp` (`photo-370x247.jpg.webp`), and the full image gets one too (`photo.jpg.webp`).
 - JPEG, PNG and WebP are resized. Sizes keep the original's format, are never wider than the original (cropped sizes of very short images are enlarged in height, because the theme expects them), follow the EXIF rotation, and carry no metadata (sharp strips EXIF, GPS included).
 - Originals get their GPS EXIF block blanked in place and any XMP packet with GPS tags removed or blanked (`gps.mjs`). The image data is not re-encoded and other EXIF fields stay.
 - The size list must match `neopaper_image_sizes()` in the theme (`inc/images.php`).
